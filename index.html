@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentMesh — Decentralized AI Agent Network</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0a0a0f;--card:#12121a;--border:#1e1e2e;--accent:#00d4ff;--accent2:#a855f7;--accent3:#22c55e;--text:#e2e8f0;--dim:#64748b;--danger:#ef4444;--warn:#f59e0b}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;min-height:100vh}
+a{color:var(--accent);text-decoration:none}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100}
+.logo{display:flex;align-items:center;gap:10px}
+.logo svg{width:32px;height:32px}
+.logo h1{font-size:1.2rem;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.header-stats{display:flex;gap:20px;font-size:.8rem}
+.stat{display:flex;align-items:center;gap:6px}
+.stat-dot{width:8px;height:8px;border-radius:50%;animation:pulse 2s infinite}
+.stat-dot.green{background:var(--accent3)}
+.stat-dot.blue{background:var(--accent)}
+.stat-dot.purple{background:var(--accent2)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.mimo-badge{background:linear-gradient(135deg,#ff6b00,#ff9500);color:#fff;padding:3px 10px;border-radius:12px;font-size:.7rem;font-weight:600;display:flex;align-items:center;gap:4px}
+
+/* Layout */
+.app{display:grid;grid-template-columns:300px 1fr 280px;height:calc(100vh - 57px)}
+
+/* Sidebar */
+.sidebar{background:var(--card);border-right:1px solid var(--border);overflow-y:auto;padding:16px}
+.sidebar h2{font-size:.9rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.panel{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:14px}
+.panel h3{font-size:.85rem;margin-bottom:10px;color:var(--accent)}
+label{display:block;font-size:.75rem;color:var(--dim);margin-bottom:4px;margin-top:8px}
+label:first-child{margin-top:0}
+input,select,textarea{width:100%;padding:8px 10px;background:var(--card);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.8rem;outline:none;transition:border .2s}
+input:focus,select:focus{border-color:var(--accent)}
+textarea{resize:vertical;min-height:60px;font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:8px 16px;border:none;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;width:100%;margin-top:8px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#0099cc);color:#000}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 4px 15px rgba(0,212,255,.3)}
+.btn-secondary{background:var(--border);color:var(--text)}
+.btn-secondary:hover{background:#2a2a3e}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-sm{padding:6px 12px;font-size:.75rem;width:auto}
+.cap-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.cap-tag{padding:2px 8px;border-radius:10px;font-size:.65rem;font-weight:600;cursor:pointer;border:1px solid;transition:all .2s}
+.cap-tag.active{opacity:1}
+.cap-tag:not(.active){opacity:.3}
+.cap-tag.reason{border-color:var(--accent);color:var(--accent)}
+.cap-tag.execute{border-color:var(--accent3);color:var(--accent3)}
+.cap-tag.research{border-color:var(--accent2);color:var(--accent2)}
+.cap-tag.memory{border-color:var(--warn);color:var(--warn)}
+.cap-tag.verify{border-color:#ec4899;color:#ec4899}
+
+/* Canvas area */
+.canvas-area{position:relative;overflow:hidden;background:var(--bg)}
+#meshCanvas{width:100%;height:100%;display:block}
+.canvas-overlay{position:absolute;bottom:12px;left:12px;display:flex;gap:8px}
+.canvas-btn{padding:6px 12px;background:rgba(18,18,26,.9);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:.7rem;cursor:pointer;backdrop-filter:blur(10px);transition:all .2s}
+.canvas-btn:hover{border-color:var(--accent);color:var(--accent)}
+.canvas-btn.active{border-color:var(--accent);color:var(--accent);background:rgba(0,212,255,.1)}
+.zoom-info{position:absolute;top:12px;right:12px;padding:4px 10px;background:rgba(18,18,26,.9);border:1px solid var(--border);border-radius:6px;font-size:.7rem;color:var(--dim);backdrop-filter:blur(10px)}
+
+/* Right panel */
+.right-panel{background:var(--card);border-left:1px solid var(--border);overflow-y:auto;padding:16px}
+.right-panel h2{font-size:.9rem;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+
+/* Agent list */
+.agent-item{display:flex;align-items:center;gap:10px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer;transition:all .2s}
+.agent-item:hover{border-color:var(--accent)}
+.agent-item.selected{border-color:var(--accent);background:rgba(0,212,255,.05)}
+.agent-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.9rem;font-weight:700;flex-shrink:0}
+.agent-info{flex:1;min-width:0}
+.agent-info h4{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.agent-info p{font-size:.65rem;color:var(--dim)}
+.agent-status{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.agent-status.idle{background:var(--dim)}
+.agent-status.processing{background:var(--accent);animation:pulse 1s infinite}
+.agent-status.error{background:var(--danger)}
+.agent-status.healing{background:var(--warn);animation:pulse .5s infinite}
+
+/* Task log */
+.task-log{max-height:300px;overflow-y:auto}
+.log-entry{padding:6px 10px;border-left:3px solid var(--border);margin-bottom:6px;font-size:.7rem;background:var(--bg);border-radius:0 6px 6px 0}
+.log-entry.success{border-color:var(--accent3)}
+.log-entry.error{border-color:var(--danger)}
+.log-entry.info{border-color:var(--accent)}
+.log-entry .log-time{color:var(--dim);font-size:.6rem}
+.log-entry .log-msg{margin-top:2px}
+
+/* Metrics */
+.metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.metric{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px;text-align:center}
+.metric-value{font-size:1.2rem;font-weight:700;color:var(--accent)}
+.metric-label{font-size:.65rem;color:var(--dim);margin-top:2px}
+
+/* Network info */
+.net-info{font-size:.75rem;line-height:1.8}
+.net-info span{color:var(--dim)}
+
+/* Toast */
+.toast{position:fixed;top:70px;right:20px;padding:10px 16px;border-radius:8px;font-size:.8rem;z-index:200;animation:slideIn .3s;max-width:300px}
+.toast.success{background:rgba(34,197,94,.15);border:1px solid var(--accent3);color:var(--accent3)}
+.toast.error{background:rgba(239,68,68,.15);border:1px solid var(--danger);color:var(--danger)}
+.toast.info{background:rgba(0,212,255,.15);border:1px solid var(--accent);color:var(--accent)}
+@keyframes slideIn{from{transform:translateX(100px);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* Responsive */
+@media(max-width:1024px){.app{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}.sidebar,.right-panel{max-height:40vh}}
+</style>
+</head>
+<body>
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <svg viewBox="0 0 32 32" fill="none"><circle cx="16" cy="16" r="14" stroke="url(#g1)" stroke-width="2"/><circle cx="10" cy="12" r="3" fill="#00d4ff"/><circle cx="22" cy="12" r="3" fill="#a855f7"/><circle cx="16" cy="22" r="3" fill="#22c55e"/><line x1="10" y1="12" x2="22" y2="12" stroke="#00d4ff40" stroke-width="1.5"/><line x1="10" y1="12" x2="16" y2="22" stroke="#a855f740" stroke-width="1.5"/><line x1="22" y1="12" x2="16" y2="22" stroke="#22c55e40" stroke-width="1.5"/><defs><linearGradient id="g1" x1="0" y1="0" x2="32" y2="32"><stop stop-color="#00d4ff"/><stop offset="1" stop-color="#a855f7"/></linearGradient></defs></svg>
+    <h1>AgentMesh</h1>
+  </div>
+  <div class="header-stats">
+    <div class="stat"><div class="stat-dot green"></div><span>Agents: <strong id="hAgents">0</strong></span></div>
+    <div class="stat"><div class="stat-dot blue"></div><span>Tasks: <strong id="hTasks">0</strong></span></div>
+    <div class="stat"><div class="stat-dot purple"></div><span>Routes: <strong id="hRoutes">0</strong></span></div>
+  </div>
+  <div class="mimo-badge">⚡ Powered by MiMo v2.5-pro</div>
+</header>
+
+<!-- App -->
+<div class="app">
+  <!-- Left sidebar -->
+  <aside class="sidebar">
+    <h2>Create Agent</h2>
+    <div class="panel">
+      <h3>🤖 New Agent</h3>
+      <label>Agent Name</label>
+      <input type="text" id="agentName" placeholder="e.g. Researcher-Alpha">
+      <label>Role</label>
+      <select id="agentRole">
+        <option value="reasoner">🧠 Reasoner — Analyzes & decides</option>
+        <option value="executor">⚡ Executor — Takes action</option>
+        <option value="researcher">🔍 Researcher — Gathers info</option>
+        <option value="memory">💾 Memory — Stores & retrieves</option>
+        <option value="verifier">✅ Verifier — Validates output</option>
+      </select>
+      <label>Capabilities</label>
+      <div class="cap-tags" id="capTags">
+        <span class="cap-tag reason active" data-cap="reason" onclick="toggleCap(this)">reason</span>
+        <span class="cap-tag execute" data-cap="execute" onclick="toggleCap(this)">execute</span>
+        <span class="cap-tag research" data-cap="research" onclick="toggleCap(this)">research</span>
+        <span class="cap-tag memory" data-cap="memory" onclick="toggleCap(this)">memory</span>
+        <span class="cap-tag verify" data-cap="verify" onclick="toggleCap(this)">verify</span>
+      </div>
+      <button class="btn btn-primary" onclick="spawnAgent()">+ Spawn Agent</button>
+    </div>
+
+    <h2>Submit Task</h2>
+    <div class="panel">
+      <h3>📋 New Task</h3>
+      <label>Task Description</label>
+      <textarea id="taskDesc" placeholder="Describe what needs to be done..."></textarea>
+      <label>Required Capability</label>
+      <select id="taskCap">
+        <option value="reason">reason</option>
+        <option value="execute">execute</option>
+        <option value="research">research</option>
+        <option value="memory">memory</option>
+        <option value="verify">verify</option>
+      </select>
+      <label>Priority</label>
+      <select id="taskPriority">
+        <option value="normal">Normal</option>
+        <option value="high">High</option>
+        <option value="critical">Critical</option>
+      </select>
+      <button class="btn btn-primary" onclick="submitTask()">⚡ Submit Task</button>
+    </div>
+
+    <h2>Network Controls</h2>
+    <div class="panel">
+      <h3>⚙️ Simulation</h3>
+      <button class="btn btn-secondary" onclick="autoSpawn()">🎲 Auto-Spawn 5 Agents</button>
+      <button class="btn btn-secondary" onclick="randomTasks()">📊 Generate 10 Tasks</button>
+      <button class="btn btn-secondary" onclick="simulateFailure()">💥 Simulate Agent Failure</button>
+      <button class="btn btn-secondary" onclick="healNetwork()">🔄 Heal Network</button>
+      <button class="btn btn-danger" onclick="resetNetwork()">🗑️ Reset All</button>
+    </div>
+  </aside>
+
+  <!-- Canvas -->
+  <main class="canvas-area">
+    <canvas id="meshCanvas"></canvas>
+    <div class="canvas-overlay">
+      <button class="canvas-btn active" id="btnMove" onclick="setMode('move')">🖐 Move</button>
+      <button class="canvas-btn" id="btnAdd" onclick="setMode('add')">➕ Add Agent</button>
+      <button class="canvas-btn" id="btnConnect" onclick="setMode('connect')">🔗 Connect</button>
+    </div>
+    <div class="zoom-info">Zoom: <span id="zoomLevel">100%</span></div>
+  </main>
+
+  <!-- Right panel -->
+  <aside class="right-panel">
+    <h2>Network Overview</h2>
+    <div class="metrics-grid">
+      <div class="metric"><div class="metric-value" id="mAgents">0</div><div class="metric-label">Agents</div></div>
+      <div class="metric"><div class="metric-value" id="mTasks">0</div><div class="metric-label">Tasks Done</div></div>
+      <div class="metric"><div class="metric-value" id="mUptime">0s</div><div class="metric-label">Uptime</div></div>
+      <div class="metric"><div class="metric-value" id="mHealth">100%</div><div class="metric-label">Health</div></div>
+    </div>
+
+    <h2 style="margin-top:16px">Active Agents</h2>
+    <div id="agentList"></div>
+
+    <h2 style="margin-top:16px">Task Log</h2>
+    <div class="task-log" id="taskLog"></div>
+
+    <h2 style="margin-top:16px">Network Info</h2>
+    <div class="net-info" id="netInfo">
+      <span>Protocol:</span> AgentMesh v1.0<br>
+      <span>Topology:</span> Mesh (Full)<br>
+      <span>Routing:</span> Capability-Based<br>
+      <span>Healing:</span> Auto-Detect + Reroute<br>
+      <span>Engine:</span> MiMo v2.5-pro
+    </div>
+  </aside>
+</div>
+
+<script>
+// ===== STATE =====
+let agents = [];
+let connections = [];
+let tasks = [];
+let taskLog = [];
+let particles = [];
+let mode = 'move';
+let selectedAgent = null;
+let connectFrom = null;
+let dragAgent = null;
+let dragOffset = {x:0,y:0};
+let camera = {x:0,y:0,zoom:1};
+let isPanning = false;
+let panStart = {x:0,y:0};
+let totalTasksDone = 0;
+let startTime = Date.now();
+let nextAgentId = 1;
+
+// ===== CANVAS =====
+const canvas = document.getElementById('meshCanvas');
+const ctx = canvas.getContext('2d');
+
+function resizeCanvas(){
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = r.width * devicePixelRatio;
+  canvas.height = r.height * devicePixelRatio;
+  canvas.style.width = r.width+'px';
+  canvas.style.height = r.height+'px';
+  ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+}
+window.addEventListener('resize',resizeCanvas);
+resizeCanvas();
+
+// ===== AGENT COLORS =====
+const roleColors = {
+  reasoner:'#00d4ff',
+  executor:'#22c55e',
+  researcher:'#a855f7',
+  memory:'#f59e0b',
+  verifier:'#ec4899'
+};
+const roleIcons = {
+  reasoner:'🧠',
+  executor:'⚡',
+  researcher:'🔍',
+  memory:'💾',
+  verifier:'✅'
+};
+
+// ===== SPAWN AGENT =====
+function spawnAgent(x,y){
+  const name = document.getElementById('agentName').value.trim() || `Agent-${nextAgentId}`;
+  const role = document.getElementById('agentRole').value;
+  const caps = [...document.querySelectorAll('.cap-tag.active')].map(t=>t.dataset.cap);
+  if(caps.length===0){toast('Select at least one capability','error');return;}
+
+  const rect = canvas.getBoundingClientRect();
+  const ax = x ?? (rect.width/2 + (Math.random()-0.5)*300 - camera.x)/camera.zoom;
+  const ay = y ?? (rect.height/2 + (Math.random()-0.5)*300 - camera.y)/camera.zoom;
+
+  const agent = {
+    id: nextAgentId++,
+    name, role, caps,
+    x: ax, y: ay,
+    vx:0,vy:0,
+    color: roleColors[role],
+    status:'idle',
+    health:100,
+    tasksCompleted:0,
+    radius:22,
+    pulsePhase: Math.random()*Math.PI*2,
+    spawnTime: Date.now()
+  };
+  agents.push(agent);
+
+  // Connect to nearby agents
+  for(const other of agents){
+    if(other.id===agent.id) continue;
+    const d = Math.hypot(other.x-agent.x, other.y-agent.y);
+    if(d<350 && !connections.find(c=>(c.a===agent.id&&c.b===other.id)||(c.a===other.id&&c.b===agent.id))){
+      connections.push({a:agent.id,b:other.id,active:true});
+    }
+  }
+
+  document.getElementById('agentName').value='';
+  updateUI();
+  toast(`Agent "${name}" spawned`,'success');
+}
+
+// ===== AUTO SPAWN =====
+function autoSpawn(){
+  const names=['Alpha','Beta','Gamma','Delta','Epsilon'];
+  const roles=['reasoner','executor','researcher','memory','verifier'];
+  const rect = canvas.getBoundingClientRect();
+  const cx = rect.width/2/camera.zoom;
+  const cy = rect.height/2/camera.zoom;
+  for(let i=0;i<5;i++){
+    const angle = (i/5)*Math.PI*2;
+    const r = 120 + Math.random()*80;
+    document.getElementById('agentRole').value=roles[i];
+    // Set capabilities matching role
+    document.querySelectorAll('.cap-tag').forEach(t=>{
+      t.classList.toggle('active', t.dataset.cap===roles[i].replace('reasoner','reason').replace('executor','execute').replace('researcher','research'));
+    });
+    spawnAgent(cx+Math.cos(angle)*r, cy+Math.sin(angle)*r);
+  }
+  document.getElementById('agentRole').value='reasoner';
+}
+
+// ===== SUBMIT TASK =====
+function submitTask(){
+  const desc = document.getElementById('taskDesc').value.trim();
+  const cap = document.getElementById('taskCap').value;
+  const priority = document.getElementById('taskPriority').value;
+  if(!desc){toast('Enter task description','error');return;}
+
+  // Find best agent
+  const candidates = agents.filter(a=>a.status==='idle'&&a.caps.includes(cap)&&a.health>20);
+  if(candidates.length===0){toast(`No available agent with "${cap}" capability`,'error');return;}
+
+  // Sort by health and tasks completed (load balancing)
+  candidates.sort((a,b)=>b.health-a.health || a.tasksCompleted-b.tasksCompleted);
+  const target = candidates[0];
+
+  const task = {
+    id: Date.now(),
+    desc, cap, priority,
+    agentId: target.id,
+    status:'routing',
+    startTime: Date.now()
+  };
+  tasks.push(task);
+
+  // Animate particle from edge to agent
+  const rect = canvas.getBoundingClientRect();
+  const sx = Math.random()*rect.width/camera.zoom;
+  const sy = -20/camera.zoom;
+  particles.push({
+    sx,sy,tx:target.x,ty:target.y,
+    x:sx,y:sy,
+    color: priority==='critical'?'#ef4444':priority==='high'?'#f59e0b':'#00d4ff',
+    speed: priority==='critical'?4:priority==='high'?3:2,
+    progress:0,
+    taskId:task.id
+  });
+
+  target.status='processing';
+  document.getElementById('taskDesc').value='';
+  addLog('info`,`Routing task to ${target.name}: "${desc.substring(0,40)}..."');
+  updateUI();
+
+  // Complete task after delay
+  setTimeout(()=>{
+    task.status='done';
+    target.status='idle';
+    target.tasksCompleted++;
+    totalTasksDone++;
+    const duration = Date.now()-task.startTime;
+    addLog('success`,`${target.name} completed task in ${(duration/1000).toFixed(1)}s`);
+    updateUI();
+  }, 2000+Math.random()*3000);
+}
+
+// ===== RANDOM TASKS =====
+function randomTasks(){
+  const descs=[
+    'Analyze smart contract vulnerability',
+    'Fetch latest block data from RPC',
+    'Verify transaction signature validity',
+    'Store user preferences in memory',
+    'Execute token swap on DEX',
+    'Research new DeFi protocols',
+    'Reason about market sentiment',
+    'Validate bridge message proof',
+    'Index recent NFT transfers',
+    'Calculate optimal gas price'
+  ];
+  const caps=['reason','execute','research','memory','verify'];
+  for(let i=0;i<10;i++){
+    setTimeout(()=>{
+      document.getElementById('taskDesc').value=descs[i%descs.length];
+      document.getElementById('taskCap').value=caps[i%caps.length];
+      document.getElementById('taskPriority').value=['normal','high','critical'][Math.floor(Math.random()*3)];
+      submitTask();
+    }, i*300);
+  }
+}
+
+// ===== SIMULATE FAILURE =====
+function simulateFailure(){
+  const idle = agents.filter(a=>a.status==='idle');
+  if(idle.length===0){toast('No idle agents to fail','error');return;}
+  const victim = idle[Math.floor(Math.random()*idle.length)];
+  victim.status='error';
+  victim.health=0;
+
+  // Reroute pending tasks
+  const pending = tasks.filter(t=>t.agentId===victim.id&&t.status!=='done');
+  for(const task of pending){
+    const alt = agents.find(a=>a.id!==victim.id&&a.status==='idle'&&a.caps.includes(task.cap)&&a.health>20);
+    if(alt){
+      task.agentId=alt.id;
+      alt.status='processing';
+      addLog('info`,`Rerouted task from ${victim.name} → ${alt.name}`);
+      setTimeout(()=>{
+        task.status='done';
+        alt.status='idle';
+        alt.tasksCompleted++;
+        totalTasksDone++;
+        addLog('success`,`${alt.name} completed rerouted task`);
+        updateUI();
+      },2000+Math.random()*2000);
+    }
+  }
+  addLog('error`,`${victim.name} FAILED — self-healing initiated`);
+  toast(`${victim.name} failed! Self-healing...`,'error');
+  updateUI();
+}
+
+// ===== HEAL NETWORK =====
+function healNetwork(){
+  let healed=0;
+  for(const a of agents){
+    if(a.status==='error'){
+      a.status='healing';
+      healed++;
+      setTimeout(()=>{
+        a.status='idle';
+        a.health=80+Math.random()*20;
+        addLog('success`,`${a.name} healed and back online`);
+        updateUI();
+      },1500+Math.random()*1500);
+    }
+  }
+  if(healed===0)toast('No agents need healing','info');
+  else toast(`Healing ${healed} agent(s)...`,'info');
+  updateUI();
+}
+
+// ===== RESET =====
+function resetNetwork(){
+  agents=[];connections=[];tasks=[];taskLog=[];particles=[];
+  totalTasksDone=0;startTime=Date.now();nextAgentId=1;
+  selectedAgent=null;connectFrom=null;
+  updateUI();
+  toast('Network reset','info');
+}
+
+// ===== TOGGLE CAPABILITY =====
+function toggleCap(el){el.classList.toggle('active')}
+
+// ===== MODE =====
+function setMode(m){
+  mode=m;
+  document.querySelectorAll('.canvas-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('btn'+m.charAt(0).toUpperCase()+m.slice(1)).classList.add('active');
+  canvas.style.cursor=m==='move'?'grab':m==='add'?'crosshair':'pointer';
+}
+
+// ===== LOGGING =====
+function addLog(type,msg){
+  taskLog.unshift({type,msg,time:Date.now()});
+  if(taskLog.length>50)taskLog.pop();
+  renderLog();
+}
+
+function renderLog(){
+  const el=document.getElementById('taskLog');
+  el.innerHTML=taskLog.map(l=>{
+    const t=new Date(l.time);
+    const ts=t.toLocaleTimeString();
+    return `<div class="log-entry ${l.type}"><div class="log-time">${ts}</div><div class="log-msg">${l.msg}</div></div>`;
+  }).join('');
+}
+
+// ===== TOAST =====
+function toast(msg,type='info'){
+  const t=document.createElement('div');
+  t.className='toast '+type;
+  t.textContent=msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3000);
+}
+
+// ===== UI UPDATE =====
+function updateUI(){
+  document.getElementById('hAgents').textContent=agents.length;
+  document.getElementById('hTasks').textContent=totalTasksDone;
+  document.getElementById('hRoutes').textContent=connections.filter(c=>c.active).length;
+  document.getElementById('mAgents').textContent=agents.length;
+  document.getElementById('mTasks').textContent=totalTasksDone;
+  const healthy=agents.filter(a=>a.health>0).length;
+  document.getElementById('mHealth').textContent=agents.length?Math.round(healthy/agents.length*100)+'%':'100%';
+
+  // Agent list
+  const listEl=document.getElementById('agentList');
+  listEl.innerHTML=agents.map(a=>`
+    <div class="agent-item ${selectedAgent===a.id?'selected':''}" onclick="selectAgent(${a.id})">
+      <div class="agent-icon" style="background:${a.color}20;color:${a.color}">${roleIcons[a.role]}</div>
+      <div class="agent-info">
+        <h4>${a.name}</h4>
+        <p>${a.role} • ${a.tasksCompleted} tasks • ${Math.round(a.health)}%</p>
+      </div>
+      <div class="agent-status ${a.status}"></div>
+    </div>
+  `).join('');
+
+  // Net info
+  document.getElementById('netInfo').innerHTML=`
+    <span>Protocol:</span> AgentMesh v1.0<br>
+    <span>Topology:</span> Mesh (${agents.length} nodes)<br>
+    <span>Connections:</span> ${connections.filter(c=>c.active).length}<br>
+    <span>Routing:</span> Capability-Based<br>
+    <span>Healing:</span> Auto-Detect + Reroute<br>
+    <span>Engine:</span> MiMo v2.5-pro<br>
+    <span>Tasks/min:</span> ${totalTasksDone>0?Math.round(totalTasksDone/((Date.now()-startTime)/60000)):0}
+  `;
+}
+
+function selectAgent(id){
+  selectedAgent=selectedAgent===id?null:id;
+  updateUI();
+}
+
+// ===== CANVAS EVENTS =====
+canvas.addEventListener('mousedown',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const mx=(e.clientX-rect.left-camera.x)/camera.zoom;
+  const my=(e.clientY-rect.top-camera.y)/camera.zoom;
+
+  if(mode==='move'){
+    const hit=agents.find(a=>Math.hypot(a.x-mx,a.y-my)<a.radius+5);
+    if(hit){
+      dragAgent=hit;
+      dragOffset={x:mx-hit.x,y:my-hit.y};
+    }else{
+      isPanning=true;
+      panStart={x:e.clientX-camera.x,y:e.clientY-camera.y};
+    }
+  }else if(mode==='add'){
+    spawnAgent(mx,my);
+  }else if(mode==='connect'){
+    const hit=agents.find(a=>Math.hypot(a.x-mx,a.y-my)<a.radius+5);
+    if(hit){
+      if(!connectFrom){
+        connectFrom=hit;
+        toast(`Connect from ${hit.name}, click target...`,'info');
+      }else if(hit.id!==connectFrom.id){
+        const exists=connections.find(c=>(c.a===connectFrom.id&&c.b===hit.id)||(c.a===hit.id&&c.b===connectFrom.id));
+        if(!exists){
+          connections.push({a:connectFrom.id,b:hit.id,active:true});
+          toast(`Connected ${connectFrom.name} ↔ ${hit.name}`,'success');
+        }
+        connectFrom=null;
+      }
+    }
+  }
+});
+
+canvas.addEventListener('mousemove',e=>{
+  const rect=canvas.getBoundingClientRect();
+  if(dragAgent){
+    dragAgent.x=(e.clientX-rect.left-camera.x)/camera.zoom-dragOffset.x;
+    dragAgent.y=(e.clientY-rect.top-camera.y)/camera.zoom-dragOffset.y;
+  }else if(isPanning){
+    camera.x=e.clientX-panStart.x;
+    camera.y=e.clientY-panStart.y;
+  }
+});
+
+canvas.addEventListener('mouseup',()=>{
+  dragAgent=null;isPanning=false;
+});
+
+canvas.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const delta=e.deltaY>0?0.9:1.1;
+  camera.zoom=Math.max(0.3,Math.min(3,camera.zoom*delta));
+  document.getElementById('zoomLevel').textContent=Math.round(camera.zoom*100)+'%';
+},{passive:false});
+
+// ===== RENDER LOOP =====
+function render(){
+  const rect=canvas.getBoundingClientRect();
+  const w=rect.width;
+  const h=rect.height;
+
+  ctx.clearRect(0,0,w,h);
+  ctx.save();
+  ctx.translate(camera.x,camera.y);
+  ctx.scale(camera.zoom,camera.zoom);
+
+  // Draw grid
+  ctx.strokeStyle='#1a1a2e';
+  ctx.lineWidth=1;
+  const gs=60;
+  const ox=(camera.x/camera.zoom)%gs;
+  const oy=(camera.y/camera.zoom)%gs;
+  for(let x=-camera.x/camera.zoom-ox;x<(w-camera.x)/camera.zoom+gs;x+=gs){
+    ctx.beginPath();ctx.moveTo(x,-camera.y/camera.zoom);ctx.lineTo(x,(h-camera.y)/camera.zoom);ctx.stroke();
+  }
+  for(let y=-camera.y/camera.zoom-oy;y<(h-camera.y)/camera.zoom+gs;y+=gs){
+    ctx.beginPath();ctx.moveTo(-camera.x/camera.zoom,y);ctx.lineTo((w-camera.x)/camera.zoom,y);ctx.stroke();
+  }
+
+  // Draw connections
+  for(const c of connections){
+    const a=agents.find(ag=>ag.id===c.a);
+    const b=agents.find(ag=>ag.id===c.b);
+    if(!a||!b)continue;
+    ctx.beginPath();
+    ctx.moveTo(a.x,a.y);
+    ctx.lineTo(b.x,b.y);
+    ctx.strokeStyle=c.active?'rgba(0,212,255,0.15)':'rgba(100,100,100,0.1)';
+    ctx.lineWidth=c.active?2:1;
+    ctx.stroke();
+  }
+
+  // Draw particles
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i];
+    p.progress+=p.speed/100;
+    p.x=p.sx+(p.tx-p.sx)*p.progress;
+    p.y=p.sy+(p.ty-p.sy)*p.progress;
+    if(p.progress>=1){particles.splice(i,1);continue;}
+
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,4,0,Math.PI*2);
+    ctx.fillStyle=p.color;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,8,0,Math.PI*2);
+    ctx.fillStyle=p.color+'40';
+    ctx.fill();
+  }
+
+  // Draw agents
+  const now=Date.now();
+  for(const a of agents){
+    const pulse=Math.sin(now/500+a.pulsePhase)*0.15+1;
+    const r=a.radius*pulse;
+
+    // Glow
+    const grad=ctx.createRadialGradient(a.x,a.y,r*0.5,a.x,a.y,r*2.5);
+    grad.addColorStop(0,a.color+'30');
+    grad.addColorStop(1,'transparent');
+    ctx.beginPath();
+    ctx.arc(a.x,a.y,r*2.5,0,Math.PI*2);
+    ctx.fillStyle=grad;
+    ctx.fill();
+
+    // Status ring
+    ctx.beginPath();
+    ctx.arc(a.x,a.y,r+4,0,Math.PI*2*(a.health/100));
+    ctx.strokeStyle=a.status==='error'?'#ef4444':a.status==='healing'?'#f59e0b':a.status==='processing'?'#00d4ff':'#22c55e';
+    ctx.lineWidth=2;
+    ctx.stroke();
+
+    // Body
+    ctx.beginPath();
+    ctx.arc(a.x,a.y,r,0,Math.PI*2);
+    ctx.fillStyle=a.color+'20';
+    ctx.fill();
+    ctx.strokeStyle=a.color;
+    ctx.lineWidth=2;
+    ctx.stroke();
+
+    // Icon
+    ctx.font=`${r*0.8}px sans-serif`;
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.fillText(roleIcons[a.role],a.x,a.y);
+
+    // Name
+    ctx.font='10px sans-serif';
+    ctx.fillStyle='#94a3b8';
+    ctx.fillText(a.name,a.x,a.y+r+14);
+
+    // Health bar
+    const bw=30,bh=3;
+    ctx.fillStyle='#1e1e2e';
+    ctx.fillRect(a.x-bw/2,a.y+r+20,bw,bh);
+    ctx.fillStyle=a.health>60?'#22c55e':a.health>30?'#f59e0b':'#ef4444';
+    ctx.fillRect(a.x-bw/2,a.y+r+20,bw*(a.health/100),bh);
+
+    // Selected highlight
+    if(selectedAgent===a.id){
+      ctx.beginPath();
+      ctx.arc(a.x,a.y,r+8,0,Math.PI*2);
+      ctx.strokeStyle='#ffffff40';
+      ctx.lineWidth=2;
+      ctx.setLineDash([4,4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+
+  // Connect mode indicator
+  if(connectFrom){
+    ctx.beginPath();
+    ctx.arc(connectFrom.x,connectFrom.y,connectFrom.radius+10,0,Math.PI*2);
+    ctx.strokeStyle='#a855f7';
+    ctx.lineWidth=2;
+    ctx.setLineDash([6,3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.restore();
+
+  // Update uptime
+  const up=Math.floor((Date.now()-startTime)/1000);
+  const m=Math.floor(up/60),s=up%60;
+  document.getElementById('mUptime').textContent=m>0?`${m}m ${s}s`:`${s}s`;
+
+  requestAnimationFrame(render);
+}
+
+// ===== INIT =====
+updateUI();
+render();
+addLog('info','AgentMesh initialized — powered by MiMo v2.5-pro');
+addLog('info','Create agents or click "Auto-Spawn" to begin');
+</script>
+</body>
+</html>
